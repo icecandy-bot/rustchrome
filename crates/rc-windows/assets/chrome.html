@@ -39,7 +39,7 @@
   * { box-sizing: border-box; }
   html, body {
     margin: 0; padding: 0; overflow: hidden;
-    background: var(--window); color: var(--text);
+    background: transparent; color: var(--text);
     font-family: "Segoe UI", Cantarell, system-ui, Arial, sans-serif;
     font-size: 12px; user-select: none; cursor: default;
   }
@@ -47,7 +47,7 @@
   button:disabled { opacity: .38; }
   svg { display: block; }
 
-  #chrome { display: flex; flex-direction: column; }
+  #chrome { display: flex; flex-direction: column; background: var(--window); }
 
   /* headerbar: the tab strip lives here, as in the GTK HeaderBar */
   #headerbar {
@@ -413,15 +413,15 @@
 
   const $ = (id) => document.getElementById(id);
   const I18N = /*__I18N__*/{};
-  const t = (k, args) => {
+  const tr = (k, args) => {
     let s = I18N[k] || k;
     if (args) for (const n in args) s = s.replace("{" + n + "}", args[n]);
     return s;
   };
-  document.querySelectorAll("[data-i18n]").forEach((e) => { e.textContent = t(e.dataset.i18n); });
-  document.querySelectorAll("[data-i18n-title]").forEach((e) => { e.title = t(e.dataset.i18nTitle); });
-  document.querySelectorAll("[data-i18n-label]").forEach((e) => { e.setAttribute("aria-label", t(e.dataset.i18nLabel)); });
-  document.querySelectorAll("[data-i18n-ph]").forEach((e) => { e.placeholder = t(e.dataset.i18nPh); });
+  document.querySelectorAll("[data-i18n]").forEach((e) => { e.textContent = tr(e.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-title]").forEach((e) => { e.title = tr(e.dataset.i18nTitle); });
+  document.querySelectorAll("[data-i18n-label]").forEach((e) => { e.setAttribute("aria-label", tr(e.dataset.i18nLabel)); });
+  document.querySelectorAll("[data-i18n-ph]").forEach((e) => { e.placeholder = tr(e.dataset.i18nPh); });
   const bridge = window.chrome && window.chrome.webview;
   const post = (obj) => { try { bridge && bridge.postMessage(obj); } catch (e) {} };
 
@@ -458,7 +458,7 @@
 
       const close = document.createElement("button");
       close.className = "close";
-      close.setAttribute("aria-label", t("close_tab"));
+      close.setAttribute("aria-label", tr("close_tab"));
       close.textContent = "✕";
       close.addEventListener("click", (e) => { e.stopPropagation(); post({ cmd: "closetab", id: t.id }); });
       el.appendChild(close);
@@ -475,7 +475,7 @@
     // noise. The address bar shows a URL only for real pages.
     const shown = s.url && !s.url.startsWith("data:") ? s.url : "";
     if (document.activeElement !== box && box.value !== shown) box.value = shown;
-    box.placeholder = t("omnibox_ph", { engine: s.engine_label });
+    box.placeholder = tr("omnibox_ph", { engine: s.engine_label });
     const secure = s.url.indexOf("https://") === 0;
     $("icon-lock").classList.toggle("hidden", !secure);
     $("icon-search").classList.toggle("hidden", secure);
@@ -484,11 +484,11 @@
     $("forward").disabled = !s.can_forward;
     $("star").classList.toggle("on", !!s.bookmarked);
     $("zoomlabel").textContent = "(" + Math.round(s.prefs.zoom * 100) + "%)";
-    $("clearlabel").textContent = t("clear_on_exit", { state: t(s.prefs.keep_session ? "off" : "on") });
-    $("fplabel").textContent = t("antifp", { state: t(s.prefs.antifp ? "on" : "off") });
-    $("fdlabels").textContent = t("force_dark", { state: t(s.prefs.force_dark ? "on" : "off") });
+    $("clearlabel").textContent = tr("clear_on_exit", { state: tr(s.prefs.keep_session ? "off" : "on") });
+    $("fplabel").textContent = tr("antifp", { state: tr(s.prefs.antifp ? "on" : "off") });
+    $("fdlabels").textContent = tr("force_dark", { state: tr(s.prefs.force_dark ? "on" : "off") });
     const themeCur = (s.themes || []).find(([id]) => id === s.prefs.theme);
-    $("themelabel").textContent = t("theme_label", { name: themeCur ? (I18N["theme_" + themeCur[0]] || themeCur[1]) : s.prefs.theme });
+    $("themelabel").textContent = tr("theme_label", { name: themeCur ? (I18N["theme_" + themeCur[0]] || themeCur[1]) : s.prefs.theme });
     $("progress").classList.toggle("on", !!s.loading);
 
     const bar = $("bookmarks");
@@ -542,7 +542,7 @@
     if (!s.closed || !s.closed.length) {
       const e = document.createElement("div");
       e.className = "empty";
-      e.textContent = t("nothing_closed");
+      e.textContent = tr("nothing_closed");
       cl.appendChild(e);
     } else {
       s.closed.forEach((c, i) => {
@@ -564,10 +564,10 @@
       const row = document.createElement("div");
       row.className = "row";
       const t = document.createElement("div");
-      t.textContent = t(r.allow ? "allow" : "deny") + " " + r.kind + " — " + r.host;
+      t.textContent = tr(r.allow ? "allow" : "deny") + " " + r.kind + " — " + r.host;
       const x = document.createElement("button");
       x.className = "link";
-      x.textContent = t("remove");
+      x.textContent = tr("remove");
       x.addEventListener("click", () => post({ cmd: "removerule", index: i }));
       row.appendChild(t);
       row.appendChild(x);
@@ -584,7 +584,7 @@
       t.textContent = e.label;
       const x = document.createElement("button");
       x.className = "link";
-      x.textContent = t("remove");
+      x.textContent = tr("remove");
       x.addEventListener("click", () => post({ cmd: "removeengine", index: i }));
       row.appendChild(t);
       row.appendChild(x);
@@ -606,7 +606,7 @@
     if (!ts.hits.length) {
       const e = document.createElement("div");
       e.className = "empty";
-      e.textContent = t("no_matching_tabs");
+      e.textContent = tr("no_matching_tabs");
       box.appendChild(e);
       return;
     }
@@ -635,7 +635,7 @@
     if (!list.length) {
       const e = document.createElement("div");
       e.className = "empty";
-      e.textContent = t("no_downloads");
+      e.textContent = tr("no_downloads");
       box.appendChild(e);
       return;
     }
@@ -649,15 +649,15 @@
       row.appendChild(name);
       const meta = document.createElement("div");
       meta.className = "meta";
-      if (d.state === "completed") meta.textContent = t("dl_done");
-      else if (d.state === "interrupted") meta.textContent = t("dl_failed");
+      if (d.state === "completed") meta.textContent = tr("dl_done");
+      else if (d.state === "interrupted") meta.textContent = tr("dl_failed");
       else if (d.total > 0) meta.textContent = Math.round((d.received / d.total) * 100) + "%";
       else meta.textContent = "…";
       row.appendChild(meta);
       if (d.state === "progressing") {
         const c = document.createElement("button");
         c.className = "link";
-        c.textContent = t("cancel");
+        c.textContent = tr("cancel");
         c.addEventListener("click", () => post({ cmd: "canceldownload", id: d.id }));
         row.appendChild(c);
       }
@@ -665,13 +665,13 @@
       if (d.state === "completed") {
         const b = document.createElement("button");
         b.className = "link";
-        b.textContent = t("show_in_folder");
+        b.textContent = tr("show_in_folder");
         b.addEventListener("click", () => post({ cmd: "reveal", id: d.id }));
         row.appendChild(b);
       }
       box.appendChild(row);
       const prev = lastDl[d.id];
-      if (prev && prev !== d.state && d.state === "completed") toast(t("downloaded", { name: d.name }));
+      if (prev && prev !== d.state && d.state === "completed") toast(tr("downloaded", { name: d.name }));
       lastDl[d.id] = d.state;
     }
   }
@@ -763,7 +763,7 @@
     "page-extensions": () => post({ cmd: "page", which: "extensions" }),
     "page-privacy": () => post({ cmd: "page", which: "privacy" }),
     downloads: () => openPanel("panel-downloads"),
-    newidentity: () => { if (confirm(t("confirm_new_identity"))) post({ cmd: "newidentity" }); },
+    newidentity: () => { if (confirm(tr("confirm_new_identity"))) post({ cmd: "newidentity" }); },
     "clear-on-exit": () => post({ cmd: "setpref", key: "keep_session", value: !state.prefs.keep_session }),
     antifp: () => post({ cmd: "setpref", key: "antifp", value: !state.prefs.antifp }),
     forcedark: () => post({ cmd: "setpref", key: "force_dark", value: !state.prefs.force_dark }),

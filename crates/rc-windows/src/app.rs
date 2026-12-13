@@ -330,6 +330,11 @@ impl App {
         unsafe {
             let _ = created.controller.SetZoomFactor(1.0);
             let _ = created.controller.SetIsVisible(true);
+            // Panels expand the chrome over the page; a transparent backdrop
+            // keeps the page visible behind the menu instead of blacking out.
+            if let Ok(c2) = created.controller.cast::<ICoreWebView2Controller2>() {
+                let _ = c2.SetDefaultBackgroundColor(COREWEBVIEW2_COLOR { A: 0, R: 0, G: 0, B: 0 });
+            }
         }
         self.chrome = Some(chrome::Chrome {
             controller: created.controller,
@@ -491,6 +496,12 @@ impl App {
                     } else {
                         String::new()
                     };
+                    if let Some(ext_id) = uri.strip_prefix("rustchrome-install://") {
+                        let _ = args.SetCancel(true);
+                        let ext_id = ext_id.trim_end_matches('/').to_string();
+                        with_app(move |a| a.install_from_store(&ext_id));
+                        return Ok(());
+                    }
                     let allowed = rc_core::is_allowed_navigation(&uri);
                     if !allowed {
                         let _ = args.SetCancel(true);
@@ -630,6 +641,63 @@ impl App {
                 with_app(move |a| a.track_script(id, sid))
             });
         }
+        // Chrome Web Store pages get an install button that hands the
+        // extension id back to the shell (the store's own button needs Chrome).
+        let label = i18n::t(self.lang(), "ext_store_btn");
+        let js = format!(
+            r#"(() => {{
+              if (location.hostname !== 'chromewebstore.google.com') return;
+              const m = location.pathname.match(/\/detail\/[^/]+\/([a-p]{{32}})/);
+              if (!m) return;
+              const add = () => {{
+                if (document.getElementById('rc-install')) return;
+                const b = document.createElement('button');
+                b.id = 'rc-install';
+                b.textContent = {label:?};
+                b.style.cssText = 'position:fixed;top:76px;right:24px;z-index:99999;background:#1a73e8;color:#fff;border:0;border-radius:999px;padding:10px 20px;font-size:14px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)';
+                b.onclick = () => {{ location.href = 'rustchrome-install://' + m[1]; }};
+                document.body.appendChild(b);
+              }};
+              if (document.body) add(); else addEventListener('DOMContentLoaded', add);
+            }})();"#,
+        );
+        privacy::add_script(&wv, &js, move |sid| {
+            with_app(move |a| a.track_script(id, sid))
+        });
+    }
+
+    /// Download a .crx from the Chrome Web Store update service and load it.
+    fn install_from_store(&mut self, ext_id: &str) {
+        if ext_id.len() != 32 || !ext_id.chars().all(|c| ('a'..='p').contains(&c)) {
+            return;
+        }
+        self.notice = Some(i18n::t(self.lang(), "ext_installing").into());
+        self.push_state();
+        let ext_id = ext_id.to_string();
+        let lang = self.lang();
+        std::thread::spawn(move || {
+            let dest = store::extensions_dir().join(format!("{ext_id}.crx"));
+            let url = format!(
+                "https://clients2.google.com/service/update2/crx?response=redirect&prodversion=131.0.0.0&acceptformat=crx2,crx3&x=id%3D{ext_id}%26installsource%3Dondemand%26uc"
+            );
+            let ok = std::process::Command::new("curl.exe")
+                .args(["-sL", "-o"])
+                .arg(&dest)
+                .arg(&url)
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false)
+                && std::fs::metadata(&dest).map(|m| m.len() > 1000).unwrap_or(false);
+            with_app(move |a| {
+                if ok {
+                    a.notice = Some(i18n::t(lang, "ext_installed_ok").into());
+                    a.load_extensions(false);
+                } else {
+                    a.notice = Some(i18n::t(lang, "ext_install_failed").into());
+                }
+                a.push_state();
+            });
+        });
     }
 
     fn track_script(&mut self, tab_id: u64, script_id: String) {

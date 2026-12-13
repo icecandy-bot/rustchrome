@@ -171,6 +171,10 @@ pub const STRINGS: &[(&str, &str, &str)] = &[
     ("ext_no_scripts", "No userscripts installed yet.", "尚未安裝任何使用者指令碼。"),
     ("ext_script_add", "Drop a .js file into the userscripts folder, then use Settings → Userscripts → Reload.", "將 .js 檔案放進使用者指令碼資料夾，然後用「設定 → 使用者指令碼 → 重新載入」。"),
     ("ext_loaded", "Loaded {count} extension(s)", "已載入 {count} 個擴充功能"),
+    ("ext_installing", "Downloading extension…", "正在下載擴充功能…"),
+    ("ext_installed_ok", "Extension installed", "擴充功能安裝完成"),
+    ("ext_install_failed", "Extension download failed", "擴充功能下載失敗"),
+    ("ext_store_btn", "Add to RustChrome", "加到 RustChrome"),
     ("ext_failed", "Extension failed to load: {name} ({error})", "擴充功能載入失敗：{name}（{error}）"),
     // notices
     ("notice_no_chrome_profile", "No Chrome profile found. Paste a bookmarks file path.", "找不到 Chrome 設定檔。請貼上書籤檔案路徑。"),
