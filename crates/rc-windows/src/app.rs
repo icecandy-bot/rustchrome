@@ -410,6 +410,17 @@ impl App {
         });
         if activate || self.tabs.len() == 1 {
             self.active = self.tabs.len() - 1;
+            // Switch immediately: hide the previous tab now instead of waiting
+            // for the new tab's controller to be created.
+            for (i, t) in self.tabs.iter().enumerate() {
+                if i != self.active {
+                    if let Some(c) = &t.controller {
+                        unsafe {
+                            let _ = c.SetIsVisible(false);
+                        }
+                    }
+                }
+            }
         }
 
         let env = self.env.clone();
