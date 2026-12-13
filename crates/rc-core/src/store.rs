@@ -61,6 +61,9 @@ pub struct Prefs {
     pub nt_bg: String,
     /// Show bookmark shortcuts on the new tab page.
     pub nt_shortcuts: bool,
+    /// Built-in YouTube ad auto-skip (extensions like sBlock rely on Chrome
+    /// APIs WebView2 does not provide, so the shell does it natively).
+    pub yt_adblock: bool,
 }
 
 impl Default for Prefs {
@@ -87,6 +90,7 @@ impl Default for Prefs {
             startup: "newtab".to_string(),
             nt_bg: "theme".to_string(),
             nt_shortcuts: true,
+            yt_adblock: true,
         }
     }
 }
@@ -222,6 +226,7 @@ impl Prefs {
             "nt_shortcuts" => {
                 self.nt_shortcuts = value.as_bool().unwrap_or(self.nt_shortcuts)
             }
+            "yt_adblock" => self.yt_adblock = value.as_bool().unwrap_or(self.yt_adblock),
             "lang" => {
                 if let Some(id) = value.as_str() {
                     if ["auto", "en", "zh-TW"].contains(&id) {

@@ -53,6 +53,28 @@ pub static DROPPED_MESSAGES: std::sync::atomic::AtomicU64 = std::sync::atomic::A
 /// Failed `SetBounds` calls. Non-zero means a webview is probably invisible.
 pub static BOUNDS_FAILURES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
+/// Native YouTube ad handling: click Skip as soon as it appears, mute and
+/// fast-forward unskippable ads, close overlay banners. Runs on YouTube only.
+const YT_ADBLOCK_JS: &str = r#"
+(() => {
+  if (!/(^|\.)youtube\.com$/.test(location.hostname)) return;
+  const tick = () => {
+    const skip = document.querySelector(
+      '.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern');
+    if (skip) skip.click();
+    const player = document.querySelector('.html5-video-player');
+    const video = document.querySelector('video');
+    if (player && video && player.classList.contains('ad-showing')) {
+      video.muted = true;
+      if (video.playbackRate < 8) video.playbackRate = 8;
+    }
+    const overlay = document.querySelector('.ytp-ad-overlay-close-button');
+    if (overlay) overlay.click();
+  };
+  setInterval(tick, 400);
+})();
+"#;
+
 pub fn with_app<F: FnOnce(&mut App)>(f: F) {
     let rc = APP.with(|c| c.borrow().clone());
     if let Some(rc) = rc {
@@ -654,6 +676,11 @@ impl App {
         }
         for us in store::load_userscripts() {
             privacy::add_script(&wv, &us.code, move |sid| {
+                with_app(move |a| a.track_script(id, sid))
+            });
+        }
+        if self.prefs.yt_adblock {
+            privacy::add_script(&wv, YT_ADBLOCK_JS, move |sid| {
                 with_app(move |a| a.track_script(id, sid))
             });
         }
@@ -1515,7 +1542,7 @@ impl App {
 
     fn apply_pref_side_effects(&mut self, key: &str) {
         match key {
-            "theme" | "force_dark" | "antifp" => {
+            "theme" | "force_dark" | "antifp" | "yt_adblock" => {
                 if key == "theme" {
                     window::apply_frame_theme(self.hwnd, self.prefs.is_dark());
                 }
@@ -1881,6 +1908,7 @@ impl App {
                 "startup": self.prefs.startup,
                 "nt_bg": self.prefs.nt_bg,
                 "nt_shortcuts": self.prefs.nt_shortcuts,
+                "yt_adblock": self.prefs.yt_adblock,
                 "restore_session": self.prefs.restore_session,
             },
             "version": env!("CARGO_PKG_VERSION"),

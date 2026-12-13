@@ -175,6 +175,8 @@ pub const STRINGS: &[(&str, &str, &str)] = &[
     ("ext_installed_ok", "Extension installed", "擴充功能安裝完成"),
     ("ext_install_failed", "Extension download failed", "擴充功能下載失敗"),
     ("ext_store_btn", "Add to RustChrome", "加到 RustChrome"),
+    ("yt_adblock", "YouTube ad auto-skip", "YouTube 廣告自動跳過"),
+    ("yt_adblock_hint", "Built in: clicks Skip, mutes and fast-forwards ads", "內建：自動按略過、靜音並快轉廣告"),
     ("ext_no_popup", "This extension has no toolbar popup", "這個擴充功能沒有工具列彈出頁"),
     ("ext_failed", "Extension failed to load: {name} ({error})", "擴充功能載入失敗：{name}（{error}）"),
     // notices
