@@ -175,6 +175,7 @@ pub const STRINGS: &[(&str, &str, &str)] = &[
     ("ext_installed_ok", "Extension installed", "擴充功能安裝完成"),
     ("ext_install_failed", "Extension download failed", "擴充功能下載失敗"),
     ("ext_store_btn", "Add to RustChrome", "加到 RustChrome"),
+    ("ext_no_popup", "This extension has no toolbar popup", "這個擴充功能沒有工具列彈出頁"),
     ("ext_failed", "Extension failed to load: {name} ({error})", "擴充功能載入失敗：{name}（{error}）"),
     // notices
     ("notice_no_chrome_profile", "No Chrome profile found. Paste a bookmarks file path.", "找不到 Chrome 設定檔。請貼上書籤檔案路徑。"),

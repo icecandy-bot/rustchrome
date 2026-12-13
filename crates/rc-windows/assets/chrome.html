@@ -242,6 +242,7 @@
       <svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 2.6l1.7 3.4 3.8.6-2.7 2.7.6 3.7L8 11.3l-3.4 1.7.6-3.7L2.5 6.6l3.8-.6z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
     </button>
     <button id="avatar" title="RustChrome" data-i18n-label="profile" aria-label="Profile">T</button>
+    <div id="extbar" style="display:flex;gap:2px"></div>
     <button class="tb" id="menu-btn" data-i18n-title="menu_tip" data-i18n-label="menu" title="Customise and control RustChrome" aria-label="Menu">
       <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="3" r="1.35" fill="currentColor"/><circle cx="8" cy="8" r="1.35" fill="currentColor"/><circle cx="8" cy="13" r="1.35" fill="currentColor"/></svg>
     </button>
@@ -588,6 +589,22 @@
       }
     }
 
+    const extSig = JSON.stringify(s.extensions || []);
+    if (extSig !== render._extSig) {
+      render._extSig = extSig;
+      const bar2 = $("extbar");
+      bar2.textContent = "";
+      for (const e of s.extensions || []) {
+        const b = document.createElement("button");
+        b.className = "tb";
+        b.title = e.name;
+        b.textContent = (e.name || "?").charAt(0).toUpperCase();
+        b.style.fontWeight = "600";
+        b.addEventListener("click", () => post({ cmd: "extpopup", text: e.id, which: e.popup || "" }));
+        bar2.appendChild(b);
+      }
+    }
+
     const fb = $("findbar");
     fb.classList.toggle("hidden", !s.find.open);
     if (s.find.open) $("findcount").textContent = (s.find.index || 0) + "/" + (s.find.count || 0);
@@ -787,12 +804,14 @@
     // scrim that catches outside clicks) is not hidden behind the content
     // webview, which sits directly below the chrome. Rust clamps to the client
     // height. See #15.
-    let panelOpen = false;
-    for (const id of ["menu", "panel-settings", "panel-downloads", "panel-closed", "tabsearch"]) {
+    for (const id of ["menu", "panel-settings", "panel-downloads", "panel-closed", "tabsearch", "findbar"]) {
       const p = $(id);
-      if (p && !p.classList.contains("hidden")) { panelOpen = true; break; }
+      if (p && !p.classList.contains("hidden")) {
+        // Grow only as far as the panel reaches: the page below shifts down
+        // instead of being covered by an opaque full-window backdrop.
+        h = Math.max(h, Math.ceil(p.getBoundingClientRect().bottom) + 8);
+      }
     }
-    if (panelOpen) h = 100000;
     if (h > 0 && Math.abs(h - lastHeight) >= 1) { lastHeight = h; post({ cmd: "height", height: h }); }
   }
   if (window.ResizeObserver) new ResizeObserver(reportHeight).observe($("chrome"));

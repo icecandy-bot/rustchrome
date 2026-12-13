@@ -129,6 +129,8 @@ pub struct App {
     pub compat_results: Vec<Value>,
     /// Extensions are added to the profile once, from the first tab webview.
     extensions_loaded: bool,
+    /// Loaded extensions: (WebView2 id, name, popup page).
+    extensions: Vec<(String, String, String)>,
 }
 
 impl App {
@@ -181,6 +183,7 @@ impl App {
             },
             compat_results: Vec::new(),
             extensions_loaded: false,
+            extensions: Vec::new(),
         }
     }
 
@@ -1458,15 +1461,29 @@ impl App {
             return;
         };
         let total = exts.len();
+        self.extensions.clear();
         for ext in exts {
             let name = ext.name.clone();
+            let popup = ext.popup.clone();
             let lang = self.lang();
             let handler = webview2_com::ProfileAddBrowserExtensionCompletedHandler::create(
-                Box::new(move |hr, _added| {
+                Box::new(move |hr, added| {
+                    let ext_id = added
+                        .and_then(|e| unsafe {
+                            let mut p = PWSTR::null();
+                            e.Id(&mut p).ok().map(|()| webview::take(p))
+                        })
+                        .unwrap_or_default();
                     with_app(move |a| {
                         match hr {
                             Ok(()) => {
-                                a.trace(&format!("extension loaded: {name}"));
+                                a.trace(&format!("extension loaded: {name} ({ext_id})"));
+                                if !ext_id.is_empty()
+                                    && !a.extensions.iter().any(|(i, _, _)| *i == ext_id)
+                                {
+                                    a.extensions.push((ext_id, name.clone(), popup.clone()));
+                                }
+                                a.push_state();
                                 if announce {
                                     a.notice = Some(i18n::tf(
                                         lang,
@@ -1876,6 +1893,9 @@ impl App {
             "downloads_dir": downloads::downloads_dir().to_string_lossy(),
             "userscripts_dir": store::userscript_dir().to_string_lossy(),
             "extensions_dir": store::extensions_dir().to_string_lossy(),
+            "extensions": self.extensions.iter().map(|(id, name, popup)| {
+                serde_json::json!({ "id": id, "name": name, "popup": popup })
+            }).collect::<Vec<_>>(),
         })
     }
 
@@ -1985,6 +2005,17 @@ impl App {
                     self.load_in(idx, &url);
                 }
                 self.push_state();
+            }
+            "extpopup" => {
+                let id = msg.text.clone().unwrap_or_default();
+                let popup = msg.which.clone().unwrap_or_default();
+                if !id.is_empty() && !popup.is_empty() {
+                    let url = format!("chrome-extension://{id}/{popup}");
+                    self.new_tab(Some(url), true);
+                } else {
+                    self.notice = Some(i18n::t(self.lang(), "ext_no_popup").into());
+                    self.push_state();
+                }
             }
             "print" => {
                 self.with_active(|wv| unsafe {

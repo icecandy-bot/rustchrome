@@ -465,6 +465,8 @@ pub fn extensions_dir() -> PathBuf {
 pub struct ExtensionInfo {
     pub name: String,
     pub path: PathBuf,
+    /// Toolbar popup page from the manifest, if any.
+    pub popup: String,
 }
 
 /// Unpack any `.crx` / `.zip` dropped into the extensions folder, then list
@@ -489,12 +491,35 @@ pub fn scan_extensions() -> Vec<ExtensionInfo> {
         for e in rd.filter_map(|e| e.ok()) {
             let p = e.path();
             if p.is_dir() && p.join("manifest.json").exists() {
-                out.push(ExtensionInfo { name: manifest_name(&p), path: p });
+                out.push(ExtensionInfo {
+                    name: manifest_name(&p),
+                    popup: manifest_popup(&p),
+                    path: p,
+                });
             }
         }
     }
     out.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
     out
+}
+
+fn manifest_popup(dir: &PathBuf) -> String {
+    let Ok(text) = std::fs::read_to_string(dir.join("manifest.json")) else {
+        return String::new();
+    };
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) else {
+        return String::new();
+    };
+    for key in ["action", "browser_action", "page_action"] {
+        if let Some(p) = v
+            .get(key)
+            .and_then(|a| a.get("default_popup"))
+            .and_then(|p| p.as_str())
+        {
+            return p.to_string();
+        }
+    }
+    String::new()
 }
 
 fn manifest_name(dir: &PathBuf) -> String {
