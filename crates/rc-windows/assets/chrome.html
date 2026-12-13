@@ -110,6 +110,18 @@
     background: var(--url-focus-bg); border-color: var(--url-border);
     box-shadow: 0 1px 6px var(--shadow);
   }
+  #suggest {
+    position: fixed; z-index: 30; background: var(--menu-bg);
+    border: 1px solid var(--sep); border-radius: 12px; padding: 6px;
+    box-shadow: 0 8px 28px var(--shadow); overflow: hidden;
+  }
+  #suggest .sg {
+    display: flex; gap: 10px; align-items: center; width: 100%;
+    padding: 8px 12px; border-radius: 8px; font-size: 14px; color: var(--text);
+    text-align: left; white-space: nowrap; overflow: hidden;
+  }
+  #suggest .sg.sel, #suggest .sg:hover { background: var(--btn-hover); }
+  #suggest .sg .u { color: var(--btn-fg); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
   #avatar {
     width: 30px; height: 30px; border-radius: 999px; margin: 0 4px;
     background: #1a73e8; color: #fff; font-size: 13px; font-weight: 700;
@@ -262,6 +274,7 @@
 </div>
 
 <div id="scrim"></div>
+<div id="suggest" class="hidden"></div>
 
 <div id="menu" class="panel hidden">
   <button class="item" data-act="newtab"><span data-i18n="new_tab">New tab</span><span class="key">Ctrl+T</span></button>
@@ -808,7 +821,7 @@
     // scrim that catches outside clicks) is not hidden behind the content
     // webview, which sits directly below the chrome. Rust clamps to the client
     // height. See #15.
-    for (const id of ["menu", "panel-settings", "panel-downloads", "panel-closed", "tabsearch", "findbar"]) {
+    for (const id of ["menu", "panel-settings", "panel-downloads", "panel-closed", "tabsearch", "findbar", "suggest"]) {
       const p = $(id);
       if (p && !p.classList.contains("hidden")) {
         // Grow only as far as the panel reaches: the page below shifts down
@@ -851,11 +864,65 @@
   $("home").addEventListener("click", () => post({ cmd: "home" }));
 
   const box = $("omnibox");
+  let sgItems = [], sgSel = -1;
+  function hideSuggest() { $("suggest").classList.add("hidden"); sgItems = []; sgSel = -1; reportHeight(); }
+  function showSuggest() {
+    const q = box.value.trim().toLowerCase();
+    const el = $("suggest");
+    if (!q || !state) { hideSuggest(); return; }
+    const seen = new Set();
+    sgItems = [];
+    const push = (title, url, kind) => {
+      if (seen.has(url) || sgItems.length >= 8) return;
+      seen.add(url);
+      sgItems.push({ title, url, kind });
+    };
+    for (const b of state.bookmarks || []) {
+      if ((b.title + " " + b.url).toLowerCase().includes(q)) push(b.title || b.url, b.url, "★");
+    }
+    for (const u of state.history || []) {
+      if (u.toLowerCase().includes(q)) push(u.replace(/^https?:\/\//, ""), u, "↺");
+    }
+    sgItems.unshift({ title: box.value.trim(), url: box.value.trim(), kind: "⌕" });
+    sgSel = 0;
+    el.textContent = "";
+    sgItems.forEach((it, i) => {
+      const b = document.createElement("button");
+      b.className = "sg" + (i === sgSel ? " sel" : "");
+      const k = document.createElement("span"); k.textContent = it.kind;
+      const t = document.createElement("span"); t.textContent = it.title;
+      const u = document.createElement("span"); u.className = "u";
+      u.textContent = it.kind === "⌕" ? tr("omnibox_ph", { engine: state.engine_label }) : it.url;
+      b.append(k, t, u);
+      b.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        post({ cmd: "navigate", text: it.url });
+        hideSuggest();
+        box.blur();
+      });
+      el.appendChild(b);
+    });
+    const r = $("urlwrap").getBoundingClientRect();
+    el.style.left = r.left + "px";
+    el.style.width = r.width + "px";
+    el.style.top = (r.bottom + 6) + "px";
+    el.classList.remove("hidden");
+    reportHeight();
+  }
+  box.addEventListener("input", showSuggest);
   box.addEventListener("focus", () => box.select());
+  box.addEventListener("blur", () => setTimeout(hideSuggest, 120));
   box.addEventListener("keydown", (e) => {
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && sgItems.length) {
+      sgSel = (sgSel + (e.key === "ArrowDown" ? 1 : -1) + sgItems.length) % sgItems.length;
+      [...$("suggest").children].forEach((c, i) => c.classList.toggle("sel", i === sgSel));
+      e.preventDefault();
+      return;
+    }
     if (e.key === "Enter") {
-      const text = box.value.trim();
+      const text = sgSel >= 0 && sgItems[sgSel] ? sgItems[sgSel].url : box.value.trim();
       if (text) post({ cmd: "navigate", text });
+      hideSuggest();
       box.blur();
       e.preventDefault();
     } else if (e.key === "Escape") {

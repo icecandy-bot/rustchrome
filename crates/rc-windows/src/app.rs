@@ -1884,6 +1884,7 @@ impl App {
             "loading": loading,
             "bookmarked": marked,
             "bookmarks": bms,
+            "history": self.session.history.iter().rev().take(100).collect::<Vec<_>>(),
             "downloads": downloads,
             "engines": engines,
             "themes": rc_core::themes::THEMES
@@ -2574,7 +2575,11 @@ fn pump_until(rx: std::sync::mpsc::Receiver<()>, timeout: Duration) {
 pub unsafe extern "system" fn dispatch(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     match msg {
         WM_SIZE => {
-            with_app(|a| a.relayout());
+            // SIZE_MINIMIZED = 1. On restore WebView2 sometimes comes back
+            // white; toggling visibility forces a repaint.
+            if wp.0 != 1 {
+                with_app(|a| a.on_restored());
+            }
             LRESULT(0)
         }
         WM_DPICHANGED => {
@@ -2609,6 +2614,29 @@ pub unsafe extern "system" fn dispatch(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPA
 }
 
 impl App {
+    fn on_restored(&mut self) {
+        self.relayout();
+        if let Some(ch) = &self.chrome {
+            unsafe {
+                let _ = ch.controller.SetIsVisible(false);
+                let _ = ch.controller.SetIsVisible(true);
+                let _ = ch.controller.NotifyParentWindowPositionChanged();
+            }
+        }
+        for (i, t) in self.tabs.iter().enumerate() {
+            if let Some(c) = &t.controller {
+                unsafe {
+                    if i == self.active {
+                        let _ = c.SetIsVisible(false);
+                        let _ = c.SetIsVisible(true);
+                    }
+                    let _ = c.NotifyParentWindowPositionChanged();
+                }
+            }
+        }
+        self.push_state();
+    }
+
     fn focus_active_tab(&mut self) {
         if let Some(c) = self
             .tabs

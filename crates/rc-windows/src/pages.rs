@@ -56,6 +56,11 @@ pub fn new_tab_html(
     };
     let on_gradient = nt_bg != "theme";
     let fg_css = if on_gradient { "#ffffff" } else { fg };
+    let (field_css, input_fg) = if on_gradient {
+        ("rgba(255,255,255,.94)", "#202124")
+    } else {
+        (field, fg)
+    };
     let foot_css = if on_gradient { "rgba(255,255,255,.75)" } else { foot };
     let tiles: String = shortcuts
         .iter()
@@ -77,7 +82,7 @@ body{{margin:0;height:100vh;display:flex;flex-direction:column;align-items:cente
 font-family:arial,sans-serif;background:{bg_css};color:{fg_css}}}
 .logo{{font-size:72px;letter-spacing:-4px;font-weight:500;margin-bottom:26px;user-select:none}}
 form{{width:min(584px,86vw)}}
-input{{width:100%;height:46px;background:{field};color:#202124;border:1px solid {field_border};border-radius:24px;padding:0 20px;font-size:16px;outline:none}}
+input{{width:100%;height:46px;background:{field_css};color:{input_fg};border:1px solid {field_border};border-radius:24px;padding:0 20px;font-size:16px;outline:none}}
 input:hover,input:focus{{box-shadow:0 1px 6px rgba(32,33,36,.28);border-color:rgba(223,225,229,0)}}
 .btns{{margin-top:28px;display:flex;gap:12px;justify-content:center}}
 button{{background:{btn_bg};border:1px solid {btn_bg};border-radius:4px;color:{btn_fg};font-size:14px;
