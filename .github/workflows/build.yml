@@ -1,0 +1,30 @@
+name: build
+on:
+  push:
+    branches: [main]
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Test
+        run: |
+          cargo test -p rc-core
+          if ($LastExitCode -ne 0) { exit $LastExitCode }
+          cargo test -p rustchrome-win
+          if ($LastExitCode -ne 0) { exit $LastExitCode }
+      - name: Build
+        run: cargo build --release -p rustchrome-win
+      - name: Package
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target\release\rustchrome.exe dist\
+          Copy-Item README.zh-TW.md dist\ -ErrorAction SilentlyContinue
+          Compress-Archive -Path dist\* -DestinationPath rustchrome-0.2.5-windows.zip -Force
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: RustChrome
+          path: rustchrome-0.2.5-windows.zip
