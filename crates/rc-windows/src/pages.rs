@@ -21,7 +21,13 @@ fn wordmark() -> &'static str {
     r#"<div class="logo"><span style="color:#4285f4">G</span><span style="color:#ea4335">o</span><span style="color:#fbbc05">o</span><span style="color:#4285f4">g</span><span style="color:#34a853">l</span><span style="color:#ea4335">e</span></div>"#
 }
 
-pub fn new_tab_html(engine: &str, palette: &rc_core::themes::Palette, lang: Lang) -> String {
+pub fn new_tab_html(
+    engine: &str,
+    palette: &rc_core::themes::Palette,
+    lang: Lang,
+    nt_bg: &str,
+    shortcuts: &[Bookmark],
+) -> String {
     let template = search_template(engine);
     let label = SEARCH_ENGINES
         .iter()
@@ -40,26 +46,55 @@ pub fn new_tab_html(engine: &str, palette: &rc_core::themes::Palette, lang: Lang
     // The theme palette, expanded into the dimensions the page template takes:
     // (bg, fg, field, field_border, btn_bg, btn_fg, foot).
     let (bg, fg, field, field_border, btn_bg, btn_fg, foot) = palette.new_tab_colors();
+    let bg_css = match nt_bg {
+        "ocean" => "linear-gradient(160deg,#0b3d66,#1288c9)".to_string(),
+        "sunset" => "linear-gradient(160deg,#3b1d5a,#e2603f)".to_string(),
+        "forest" => "linear-gradient(160deg,#0d3325,#2e8b57)".to_string(),
+        "grape" => "linear-gradient(160deg,#2a1454,#8e44ad)".to_string(),
+        "mono" => "linear-gradient(160deg,#1a1a1a,#4a4a4a)".to_string(),
+        _ => bg.to_string(),
+    };
+    let on_gradient = nt_bg != "theme";
+    let fg_css = if on_gradient { "#ffffff" } else { fg };
+    let foot_css = if on_gradient { "rgba(255,255,255,.75)" } else { foot };
+    let tiles: String = shortcuts
+        .iter()
+        .take(10)
+        .map(|b| {
+            let initial = b.title.chars().next().unwrap_or('?').to_uppercase().to_string();
+            format!(
+                r#"<a class="tile" href="{url}"><span class="tile-icon">{initial}</span><span class="tile-name">{title}</span></a>"#,
+                url = esc(&b.url),
+                title = esc(if b.title.is_empty() { &b.url } else { &b.title }),
+            )
+        })
+        .collect();
 
     format!(
         r#"<!doctype html><html><head><meta charset="utf-8"><title>{nt_title}</title><style>
 *{{box-sizing:border-box}}
 body{{margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
-font-family:arial,sans-serif;background:{bg};color:{fg}}}
+font-family:arial,sans-serif;background:{bg_css};color:{fg_css}}}
 .logo{{font-size:72px;letter-spacing:-4px;font-weight:500;margin-bottom:26px;user-select:none}}
 form{{width:min(584px,86vw)}}
-input{{width:100%;height:46px;background:{field};color:{fg};border:1px solid {field_border};border-radius:24px;padding:0 20px;font-size:16px;outline:none}}
+input{{width:100%;height:46px;background:{field};color:#202124;border:1px solid {field_border};border-radius:24px;padding:0 20px;font-size:16px;outline:none}}
 input:hover,input:focus{{box-shadow:0 1px 6px rgba(32,33,36,.28);border-color:rgba(223,225,229,0)}}
 .btns{{margin-top:28px;display:flex;gap:12px;justify-content:center}}
 button{{background:{btn_bg};border:1px solid {btn_bg};border-radius:4px;color:{btn_fg};font-size:14px;
 padding:10px 18px;cursor:pointer}}
 button:hover{{box-shadow:0 1px 1px rgba(0,0,0,.1);border-color:{field_border}}}
-.foot{{position:fixed;bottom:20px;font-size:12px;color:{foot}}}
+.foot{{position:fixed;bottom:20px;font-size:12px;color:{foot_css}}}
+.tiles{{margin-top:36px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:720px}}
+.tile{{width:92px;padding:14px 4px 10px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:8px;color:{fg_css}}}
+.tile:hover{{background:rgba(128,128,128,.18)}}
+.tile-icon{{width:44px;height:44px;border-radius:50%;background:rgba(128,128,128,.25);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:600}}
+.tile-name{{font-size:12px;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 a{{color:#1a73e8;text-decoration:none}}
 </style></head><body>
 {logo}
 <form id="f"><input id="q" autofocus placeholder="{nt_ph}" autocomplete="off"></form>
 <div class="btns"><button id="sb">{search_label}</button><button id="lucky">{nt_lucky}</button></div>
+<div class="tiles">{tiles}</div>
 <div class="foot">RustChrome v{version} &middot; <a href="https://github.com/RustChrome/RustChrome">github</a></div>
 <script>
 const TEMPLATE = {template_json};
@@ -230,5 +265,27 @@ td,th{{text-align:left;padding:10px 8px;border-bottom:1px solid #e8eaed}}
         script_h = i18n::t(lang, "ext_script"),
         script_add = i18n::t(lang, "ext_script_add"),
         script_dir = esc(script_dir),
+    )
+}
+
+pub fn history_html(history: &[String], lang: Lang) -> String {
+    let rows: String = history
+        .iter()
+        .rev()
+        .take(200)
+        .map(|u| format!(r#"<div class="row"><a href="{0}">{0}</a></div>"#, esc(u)))
+        .collect();
+    let empty = if history.is_empty() {
+        format!("<p>{}</p>", i18n::t(lang, "no_bookmarks"))
+    } else {
+        String::new()
+    };
+    format!(
+        r#"<!doctype html><html><head><meta charset="utf-8"><title>{title}</title><style>
+body{{font-family:arial,sans-serif;margin:40px auto;max-width:760px;padding:0 20px}}
+.row{{padding:9px 4px;border-bottom:1px solid #e0e0e0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+a{{color:#1a73e8;text-decoration:none;font-size:14px}}
+</style></head><body><h1>{title}</h1>{empty}{rows}</body></html>"#,
+        title = i18n::t(lang, "history"),
     )
 }

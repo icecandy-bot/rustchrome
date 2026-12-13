@@ -216,7 +216,20 @@ impl App {
             self.fatal(&e);
             return;
         }
-        self.new_tab(None, true);
+        if self.tabs.is_empty() {
+            match self.prefs.startup.as_str() {
+                "restore" if !prev.tabs.is_empty() => {
+                    for url in prev.tabs.iter().take(20) {
+                        self.new_tab(Some(url.clone()), true);
+                    }
+                }
+                "homepage" if !self.prefs.homepage.is_empty() => {
+                    let url = rc_core::normalize(&self.prefs.homepage, &self.prefs.engine);
+                    self.new_tab(Some(url), true);
+                }
+                _ => self.new_tab(None, true),
+            }
+        }
     }
 
     /// In `--smoke-test` mode write progress to a log next to the result file
@@ -716,6 +729,7 @@ impl App {
         };
         let html = match which {
             "bookmarks" => pages::bookmarks_html(&self.bookmarks, self.lang()),
+            "history" => pages::history_html(&self.session.history, self.lang()),
             "extensions" => pages::extensions_html(
                 &store::scan_extensions(),
                 &store::extensions_dir().to_string_lossy(),
@@ -734,6 +748,7 @@ impl App {
             self.lang(),
             match which {
                 "bookmarks" => "bookmarks",
+                "history" => "history",
                 "extensions" => "extensions",
                 _ => "privacy",
             },
@@ -916,7 +931,13 @@ impl App {
         let html = if self.probe.is_some() {
             rc_core::privacy::probe_html()
         } else {
-            pages::new_tab_html(&self.prefs.engine, &self.prefs.palette(), self.lang())
+            pages::new_tab_html(
+                &self.prefs.engine,
+                &self.prefs.palette(),
+                self.lang(),
+                &self.prefs.nt_bg,
+                if self.prefs.nt_shortcuts { &self.bookmarks } else { &[] },
+            )
         };
         self.tabs[idx].wants = Some(String::new());
         self.tabs[idx].url.clear();
@@ -1044,6 +1065,10 @@ impl App {
             if ok {
                 self.tabs[idx].wants = None;
                 self.tabs[idx].retries = 0;
+                let url = self.tabs[idx].url.clone();
+                if url.starts_with("http") {
+                    self.session.push_history(&url);
+                }
             } else if canceled && self.tabs[idx].wants.is_some() {
                 self.retry_navigation(idx);
             }
@@ -1499,6 +1524,13 @@ impl App {
                     privacy::configure(&ch.webview, &self.prefs, true);
                 }
             }
+            "nt_bg" | "nt_shortcuts" | "accent" => {
+                for idx in 0..self.tabs.len() {
+                    if self.tabs[idx].is_new_tab {
+                        self.show_new_tab(idx);
+                    }
+                }
+            }
             "lang" => {
                 if let Some(ch) = &self.chrome {
                     let wv = ch.webview.clone();
@@ -1825,6 +1857,14 @@ impl App {
                 "engine": self.prefs.engine,
                 "zoom": self.prefs.zoom,
                 "lang": self.prefs.lang,
+                "accent": self.prefs.accent,
+                "ui_scale": self.prefs.ui_scale,
+                "show_home": self.prefs.show_home,
+                "homepage": self.prefs.homepage,
+                "startup": self.prefs.startup,
+                "nt_bg": self.prefs.nt_bg,
+                "nt_shortcuts": self.prefs.nt_shortcuts,
+                "restore_session": self.prefs.restore_session,
             },
             "version": env!("CARGO_PKG_VERSION"),
             "runtime": self.runtime,
@@ -1938,8 +1978,21 @@ impl App {
             }),
             "home" => {
                 let idx = self.active;
-                self.show_new_tab(idx);
+                if self.prefs.homepage.is_empty() {
+                    self.show_new_tab(idx);
+                } else {
+                    let url = rc_core::normalize(&self.prefs.homepage, &self.prefs.engine);
+                    self.load_in(idx, &url);
+                }
                 self.push_state();
+            }
+            "print" => {
+                self.with_active(|wv| unsafe {
+                    let _ = wv.ExecuteScript(
+                        &HSTRING::from("window.print()"),
+                        &ExecuteScriptCompletedHandler::create(Box::new(|_, _| Ok(()))),
+                    );
+                });
             }
             "findopen" => {
                 self.find_open = true;
@@ -2145,6 +2198,19 @@ impl App {
                 }
                 0x44 => {
                     self.toggle_bookmark();
+                    return true;
+                }
+                0x48 => {
+                    self.open_internal_page("history");
+                    return true;
+                }
+                0x50 => {
+                    self.with_active(|wv| unsafe {
+                        let _ = wv.ExecuteScript(
+                            &HSTRING::from("window.print()"),
+                            &ExecuteScriptCompletedHandler::create(Box::new(|_, _| Ok(()))),
+                        );
+                    });
                     return true;
                 }
                 TAB => {

@@ -243,6 +243,9 @@ pub struct SessionState {
     pub closed: Vec<String>,
     /// Which tab was active.
     pub active: usize,
+    /// Visited URLs, newest last (the history page).
+    #[serde(default)]
+    pub history: Vec<String>,
 }
 
 impl Default for SessionState {
@@ -253,6 +256,7 @@ impl Default for SessionState {
             tabs: Vec::new(),
             closed: Vec::new(),
             active: 0,
+            history: Vec::new(),
         }
     }
 }
@@ -289,6 +293,16 @@ impl SessionState {
 
     pub fn take_closed(&mut self) -> Option<String> {
         self.closed.pop()
+    }
+
+    pub fn push_history(&mut self, url: &str) {
+        if url.is_empty() || url == "about:blank" || self.history.last().map(|u| u.as_str()) == Some(url) {
+            return;
+        }
+        self.history.push(url.to_string());
+        while self.history.len() > 500 {
+            self.history.remove(0);
+        }
     }
 }
 

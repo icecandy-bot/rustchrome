@@ -47,6 +47,20 @@ pub struct Prefs {
     pub autoclear: bool,
     /// Interface language: "auto" (follow the system), "en" or "zh-TW".
     pub lang: String,
+    /// Custom accent colour ("#rrggbb"); empty = theme default.
+    pub accent: String,
+    /// Interface scale (font/toolbar size multiplier).
+    pub ui_scale: f64,
+    /// Show the home button in the toolbar.
+    pub show_home: bool,
+    /// Page the home button (and startup "homepage") opens; empty = new tab.
+    pub homepage: String,
+    /// On startup: "newtab", "restore" (previous tabs) or "homepage".
+    pub startup: String,
+    /// New-tab background: "theme", "ocean", "sunset", "forest", "grape", "mono".
+    pub nt_bg: String,
+    /// Show bookmark shortcuts on the new tab page.
+    pub nt_shortcuts: bool,
 }
 
 impl Default for Prefs {
@@ -66,6 +80,13 @@ impl Default for Prefs {
             zoom: 1.0,
             autoclear: true,
             lang: "auto".to_string(),
+            accent: String::new(),
+            ui_scale: 1.0,
+            show_home: true,
+            homepage: String::new(),
+            startup: "newtab".to_string(),
+            nt_bg: "theme".to_string(),
+            nt_shortcuts: true,
         }
     }
 }
@@ -167,6 +188,40 @@ impl Prefs {
                 }
             }
             "zoom" => self.zoom = value.as_f64().unwrap_or(self.zoom).clamp(0.25, 5.0),
+            "accent" => {
+                if let Some(c) = value.as_str() {
+                    if c.is_empty()
+                        || (c.len() == 7 && c.starts_with('#')
+                            && c[1..].chars().all(|ch| ch.is_ascii_hexdigit()))
+                    {
+                        self.accent = c.to_string();
+                    }
+                }
+            }
+            "ui_scale" => self.ui_scale = value.as_f64().unwrap_or(self.ui_scale).clamp(0.8, 1.5),
+            "show_home" => self.show_home = value.as_bool().unwrap_or(self.show_home),
+            "homepage" => {
+                if let Some(u) = value.as_str() {
+                    self.homepage = u.trim().to_string();
+                }
+            }
+            "startup" => {
+                if let Some(id) = value.as_str() {
+                    if ["newtab", "restore", "homepage"].contains(&id) {
+                        self.startup = id.to_string();
+                    }
+                }
+            }
+            "nt_bg" => {
+                if let Some(id) = value.as_str() {
+                    if ["theme", "ocean", "sunset", "forest", "grape", "mono"].contains(&id) {
+                        self.nt_bg = id.to_string();
+                    }
+                }
+            }
+            "nt_shortcuts" => {
+                self.nt_shortcuts = value.as_bool().unwrap_or(self.nt_shortcuts)
+            }
             "lang" => {
                 if let Some(id) = value.as_str() {
                     if ["auto", "en", "zh-TW"].contains(&id) {

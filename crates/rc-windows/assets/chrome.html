@@ -226,6 +226,10 @@
       <svg width="16" height="16" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.6-3.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M13 2.6v2.9H10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
 
+    <button class="tb" id="home" data-i18n-title="home" data-i18n-label="home" title="Home" aria-label="Home">
+      <svg width="16" height="16" viewBox="0 0 16 16"><path d="M2.5 7L8 2.5L13.5 7M4 6v7h8V6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+
     <div id="urlwrap">
       <span id="urlicon">
         <svg id="icon-lock" width="12" height="12" viewBox="0 0 12 12"><path d="M3 5V3.6a3 3 0 0 1 6 0V5" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="2" y="5" width="8" height="5.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
@@ -270,6 +274,8 @@
   <button class="item" data-act="zout"><span data-i18n="zoom_out">Zoom out</span><span class="key">Ctrl+-</span></button>
   <button class="item" data-act="zreset"><span data-i18n="reset_zoom">Reset zoom</span><span class="key" id="zoomlabel">(100%)</span></button>
   <div class="sep"></div>
+  <button class="item" data-act="page-history"><span data-i18n="history">History</span><span class="key">Ctrl+H</span></button>
+  <button class="item" data-act="print"><span data-i18n="print">Print…</span><span class="key">Ctrl+P</span></button>
   <button class="item" data-act="downloads-folder"><span data-i18n="downloads_folder">Downloads folder</span></button>
   <button class="item" data-act="page-bookmarks"><span data-i18n="bookmarks">Bookmarks</span></button>
   <button class="item" data-act="page-extensions"><span data-i18n="extensions">Extensions</span></button>
@@ -299,6 +305,67 @@
     </select>
   </div>
 
+  <div class="row"><div><div class="label" data-i18n="appearance">Appearance</div></div></div>
+  <div class="row">
+    <div><div class="label" data-i18n="theme_pick">Theme</div></div>
+    <select id="theme-pick"></select>
+  </div>
+  <div class="row">
+    <div><div class="label" data-i18n="accent">Accent colour</div><div class="hint" data-i18n="accent_hint">Buttons, links and highlights</div></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <input type="color" id="accent" value="#1a73e8" style="width:44px;height:28px;border:1px solid var(--sep);border-radius:6px;background:var(--url-bg);padding:2px">
+      <button class="link" id="accent-reset" data-i18n="accent_default">Theme default</button>
+    </div>
+  </div>
+  <div class="row">
+    <div><div class="label" data-i18n="ui_scale">Interface size</div></div>
+    <select id="ui-scale">
+      <option value="0.9">90%</option><option value="1">100%</option>
+      <option value="1.1">110%</option><option value="1.25">125%</option>
+    </select>
+  </div>
+  <div class="row">
+    <div><div class="label" data-i18n="bookmarks_bar">Show bookmarks bar</div></div>
+    <button class="toggle" data-pref="show_bookmarks"></button>
+  </div>
+  <div class="row">
+    <div><div class="label" data-i18n="home_button">Show home button</div></div>
+    <button class="toggle" data-pref="show_home"></button>
+  </div>
+
+  <div class="sep"></div>
+  <div class="row"><div><div class="label" data-i18n="on_startup">On startup</div></div>
+    <select id="startup">
+      <option value="newtab" data-i18n="startup_newtab">Open the new tab page</option>
+      <option value="restore" data-i18n="startup_restore">Continue where you left off</option>
+      <option value="homepage" data-i18n="startup_homepage">Open my homepage</option>
+    </select>
+  </div>
+  <div class="row">
+    <div><div class="label" data-i18n="homepage">Homepage</div></div>
+    <input id="homepage" data-i18n-ph="homepage_ph" placeholder="https://example.com (empty = new tab page)"
+           style="flex:1;min-width:0;max-width:240px;padding:5px 8px;font:inherit;background:var(--url-bg);color:var(--url-fg);border:1px solid var(--sep);border-radius:6px">
+  </div>
+
+  <div class="sep"></div>
+  <div class="row"><div><div class="label" data-i18n="nt_page">New tab page</div></div></div>
+  <div class="row">
+    <div><div class="label" data-i18n="nt_bg">Background</div></div>
+    <select id="nt-bg">
+      <option value="theme" data-i18n="nt_bg_theme">Theme</option>
+      <option value="ocean" data-i18n="nt_bg_ocean">Ocean</option>
+      <option value="sunset" data-i18n="nt_bg_sunset">Sunset</option>
+      <option value="forest" data-i18n="nt_bg_forest">Forest</option>
+      <option value="grape" data-i18n="nt_bg_grape">Grape</option>
+      <option value="mono" data-i18n="nt_bg_mono">Mono</option>
+    </select>
+  </div>
+  <div class="row">
+    <div><div class="label" data-i18n="nt_shortcuts">Show bookmark shortcuts</div></div>
+    <button class="toggle" data-pref="nt_shortcuts"></button>
+  </div>
+
+  <div class="sep"></div>
   <div class="row">
     <div><div class="label" data-i18n="search_engine">Search engine</div><div class="hint" data-i18n="search_engine_hint">Used by the address bar and the new tab page</div></div>
     <select id="engine"></select>
@@ -438,7 +505,17 @@
   function render(s) {
     state = s;
     document.documentElement.dataset.theme = s.prefs.theme || "light";
+    document.documentElement.style.setProperty("--accent", s.prefs.accent || "");
+    document.documentElement.style.setProperty("--url-border", s.prefs.accent || "");
+    document.body.style.fontSize = Math.round(12 * (s.prefs.ui_scale || 1)) + "px";
+    $("home").style.display = s.prefs.show_home === false ? "none" : "";
+    for (const tgl of document.querySelectorAll(".toggle[data-pref]")) {
+      tgl.classList.toggle("on", !!s.prefs[tgl.dataset.pref]);
+    }
 
+    const tabsSig = JSON.stringify(s.tabs);
+    if (tabsSig !== render._tabsSig) {
+    render._tabsSig = tabsSig;
     const tabs = $("tabs");
     tabs.textContent = "";
     for (const t of s.tabs) {
@@ -469,6 +546,7 @@
     }
     const activeTab = tabs.querySelector(".tab.active");
     if (activeTab) activeTab.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
 
     const box = $("omnibox");
     // Internal pages are data: URLs; showing that base64 in the omnibox is
@@ -528,6 +606,21 @@
     $("us-dir").textContent = s.userscripts_dir;
     $("ext-dir").textContent = s.extensions_dir || "";
     if ($("lang").value !== s.prefs.lang) $("lang").value = s.prefs.lang;
+    const tp = $("theme-pick");
+    if (!tp.options.length) {
+      for (const [id, label] of s.themes || []) {
+        const o = document.createElement("option");
+        o.value = id;
+        o.textContent = I18N["theme_" + id] || label;
+        tp.appendChild(o);
+      }
+    }
+    if (tp.value !== s.prefs.theme) tp.value = s.prefs.theme;
+    if (s.prefs.accent && $("accent").value !== s.prefs.accent) $("accent").value = s.prefs.accent;
+    if ($("ui-scale").value !== String(s.prefs.ui_scale || 1)) $("ui-scale").value = String(s.prefs.ui_scale || 1);
+    if ($("startup").value !== s.prefs.startup) $("startup").value = s.prefs.startup;
+    if (document.activeElement !== $("homepage") && $("homepage").value !== (s.prefs.homepage || "")) $("homepage").value = s.prefs.homepage || "";
+    if ($("nt-bg").value !== s.prefs.nt_bg) $("nt-bg").value = s.prefs.nt_bg;
     $("dl-dir").textContent = s.downloads_dir;
     $("about").textContent = "v" + s.version + " · WebView2 " + s.runtime;
 
@@ -732,6 +825,7 @@
   $("forward").addEventListener("click", () => post({ cmd: "forward" }));
   $("reload").addEventListener("click", () => post({ cmd: state && state.loading ? "stop" : "reload" }));
   $("star").addEventListener("click", () => post({ cmd: "bookmark" }));
+  $("home").addEventListener("click", () => post({ cmd: "home" }));
 
   const box = $("omnibox");
   box.addEventListener("focus", () => box.select());
@@ -759,6 +853,8 @@
     zout: () => post({ cmd: "zoom", value: -0.1 }),
     zreset: () => post({ cmd: "zoomreset" }),
     "downloads-folder": () => post({ cmd: "openfolder", which: "downloads" }),
+    "page-history": () => post({ cmd: "page", which: "history" }),
+    print: () => post({ cmd: "print" }),
     "page-bookmarks": () => post({ cmd: "page", which: "bookmarks" }),
     "page-extensions": () => post({ cmd: "page", which: "extensions" }),
     "page-privacy": () => post({ cmd: "page", which: "privacy" }),
@@ -791,6 +887,11 @@
   }
 
   $("engine").addEventListener("change", (e) => post({ cmd: "setpref", key: "engine", value: e.target.value }));
+  for (const tgl of document.querySelectorAll(".toggle[data-pref]")) {
+    tgl.addEventListener("click", () => {
+      if (state) post({ cmd: "setpref", key: tgl.dataset.pref, value: !state.prefs[tgl.dataset.pref] });
+    });
+  }
 
   function openTabSearch() {
     tsSel = 0;
@@ -826,6 +927,13 @@
     template: $("eng-template").value
   }));
   $("lang").addEventListener("change", (e) => post({ cmd: "setpref", key: "lang", value: e.target.value }));
+  $("theme-pick").addEventListener("change", (e) => post({ cmd: "setpref", key: "theme", value: e.target.value }));
+  $("accent").addEventListener("input", (e) => post({ cmd: "setpref", key: "accent", value: e.target.value }));
+  $("accent-reset").addEventListener("click", () => post({ cmd: "setpref", key: "accent", value: "" }));
+  $("ui-scale").addEventListener("change", (e) => post({ cmd: "setpref", key: "ui_scale", value: parseFloat(e.target.value) }));
+  $("startup").addEventListener("change", (e) => post({ cmd: "setpref", key: "startup", value: e.target.value }));
+  $("homepage").addEventListener("change", (e) => post({ cmd: "setpref", key: "homepage", value: e.target.value }));
+  $("nt-bg").addEventListener("change", (e) => post({ cmd: "setpref", key: "nt_bg", value: e.target.value }));
   $("session-mode").addEventListener("change", (e) => {
     post({ cmd: "setpref", key: "keep_session", value: e.target.value === "standard" });
   });
