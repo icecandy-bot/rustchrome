@@ -39,7 +39,7 @@
   * { box-sizing: border-box; }
   html, body {
     margin: 0; padding: 0; overflow: hidden;
-    background: transparent; color: var(--text);
+    background: var(--window); color: var(--text);
     font-family: "Segoe UI", Cantarell, system-ui, Arial, sans-serif;
     font-size: 12px; user-select: none; cursor: default;
   }
@@ -55,7 +55,7 @@
     min-height: 40px; padding: 4px 2px 0 4px;
     background: var(--headerbar);
   }
-  #tabs { display: flex; align-items: flex-end; gap: 2px; min-width: 0; overflow: hidden; flex: 1; }
+  #tabs { display: flex; align-items: flex-end; gap: 2px; min-width: 0; overflow: hidden; flex: 0 1 auto; }
   .tab {
     display: flex; align-items: center; gap: 4px; flex: 0 1 240px;
     min-height: 34px; max-width: 240px; min-width: 58px;
