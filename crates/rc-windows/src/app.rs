@@ -1116,7 +1116,21 @@ impl App {
         }
         if !ok && !canceled {
             if let Some(idx) = self.tabs.iter().position(|t| t.id == id) {
+                // Bare domains sometimes fail to connect where www works
+                // (youtube.com vs www.youtube.com): retry once with www.
                 let url = self.tabs[idx].url.clone();
+                if self.tabs[idx].retries == 0 {
+                    if let Some(rest) = url.strip_prefix("https://") {
+                        let host = rest.split('/').next().unwrap_or("");
+                        if !host.starts_with("www.") && host.matches('.').count() == 1 {
+                            self.tabs[idx].retries = 1;
+                            let www = format!("https://www.{rest}");
+                            self.load_in(idx, &www);
+                            self.push_state();
+                            return;
+                        }
+                    }
+                }
                 if !url.is_empty() && url != "about:blank" {
                     let html = pages::error_html(
                         &url,

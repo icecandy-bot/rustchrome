@@ -55,9 +55,9 @@
     min-height: 40px; padding: 4px 2px 0 4px;
     background: var(--headerbar);
   }
-  #tabs { display: flex; align-items: flex-end; gap: 2px; min-width: 0; overflow: hidden; }
+  #tabs { display: flex; align-items: flex-end; gap: 2px; min-width: 0; overflow: hidden; flex: 1; }
   .tab {
-    display: flex; align-items: center; gap: 4px;
+    display: flex; align-items: center; gap: 4px; flex: 0 1 240px;
     min-height: 34px; max-width: 240px; min-width: 58px;
     padding: 0 6px 0 12px; margin-right: 2px;
     border-radius: 8px 8px 0 0; color: var(--tab-text);
@@ -166,7 +166,8 @@
   .fb:hover { background: var(--btn-hover); color: var(--text); }
 
   /* overlays */
-  #scrim { position: fixed; inset: 0; display: none; }
+  #scrim { position: fixed; inset: 0; display: none; z-index: 15; }
+  #chrome { position: relative; z-index: 16; }
   #scrim.show { display: block; }
   .panel {
     position: fixed; z-index: 20; background: var(--menu-bg);
